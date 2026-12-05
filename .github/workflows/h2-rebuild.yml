@@ -1,0 +1,37 @@
+name: Clean H2 Lean rebuild
+on: push
+permissions:
+  contents: read
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps:
+      - name: Fetch the submitted bundle
+        run: |
+          git init .
+          git fetch --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" "${GITHUB_SHA}"
+          git checkout --detach FETCH_HEAD
+      - name: Install pinned Lean
+        run: |
+          archive="$RUNNER_TEMP/lean-4.33.1-linux.tar.zst"
+          curl --retry 4 -fsSL "https://github.com/leanprover/lean4/releases/download/v4.33.1/lean-4.33.1-linux.tar.zst" -o "$archive"
+          echo "890afd185370f85666025b883914ab4f4b339136f8c96167b69cfb62aecaf235  $archive" | sha256sum -c
+          tar --zstd -xf "$archive" -C "$RUNNER_TEMP"
+          rm -- "$archive"
+          echo "$RUNNER_TEMP/lean-4.33.1-linux/bin" >> "$GITHUB_PATH"
+      - name: Build pinned Formal Conjectures imports
+        run: |
+          formal="$RUNNER_TEMP/formal-conjectures"
+          git init "$formal"
+          git -C "$formal" fetch --depth 1 https://github.com/google-deepmind/formal-conjectures.git 9097e2f90e66d2f6244209cb1c07f7120d17ec53
+          git -C "$formal" checkout --detach FETCH_HEAD
+          cd "$formal"
+          lake exe cache get
+          lake build +FormalConjectures.Wikipedia.HasseWeil +FormalConjectures.Wikipedia.ModularityConjecture +FormalConjecturesForMathlib.AlgebraicGeometry.EllipticCurve.TateShafarevich +FormalConjecturesForMathlib.FieldTheory.AbsoluteGaloisGroup
+      - name: Rebuild all bundled Lean sources
+        run: |
+          cd "$RUNNER_TEMP/formal-conjectures"
+          lake env python "$GITHUB_WORKSPACE/scripts/check.py" --jobs 3 --build-dir "$RUNNER_TEMP/h2-build"
+
