@@ -1,0 +1,120 @@
+diff --git a/RogersRamanujan/Order/Filter/Unbounded/Basic.lean b/RogersRamanujan/Order/Filter/Unbounded/Basic.lean
+index 1f40909..ac8583b 100644
+--- a/RogersRamanujan/Order/Filter/Unbounded/Basic.lean
++++ b/RogersRamanujan/Order/Filter/Unbounded/Basic.lean
+@@ -63,11 +63,20 @@ theorem tendsto_prodMap_cofinite_cofinite {α β : Type*}
+     Tendsto (Prod.map m n) cofinite cofinite := by
+   simpa [← coprod_cofinite, Nat.cofinite_eq_atTop] using hm.prodMap_coprod hn
+ 
+-@[grind =] theorem comp_subtypeVal_iff {α β : Type*} [Preorder β] {n : α → β} {s : Set α} :
+-    Unbounded (n ∘ Subtype.val (p := s)) ↔ ∀ y, {x | x ∈ s ∧ ¬y ≤ n x}.Finite := by
++theorem comp_subtypeVal_iff {α β : Type*} [Preorder β] {n : α → β} {s : Set α} :
++    Unbounded (n ∘ (Subtype.val : s → α)) ↔ ∀ y, {x | x ∈ s ∧ ¬y ≤ n x}.Finite := by
+   rw [Unbounded, ← tendsto_map'_iff, tendsto_atTop]
+-  simp [← Set.finite_image_iff Subtype.val_injective.injOn, Subtype.coe_image,
+-    show ∀ x, s x = (x ∈ s) by intro; rfl]
++  change (∀ b, {x : s | ¬ b ≤ n x}.Finite) ↔ _
++  refine forall_congr' fun b => ?_
++  have he : Subtype.val '' {x : s | ¬ b ≤ n x} = {x | x ∈ s ∧ ¬ b ≤ n x} := by
++    ext x
++    constructor
++    · rintro ⟨y, hy, rfl⟩
++      exact ⟨y.property, hy⟩
++    · rintro ⟨hx, h⟩
++      exact ⟨⟨x, hx⟩, h, rfl⟩
++  rw [← he]
++  exact (Set.finite_image_iff Subtype.val_injective.injOn).symm
+ 
+ section Nat
+ 
+diff --git a/RogersRamanujan/RingTheory/MvLaurentSeries/Basic.lean b/RogersRamanujan/RingTheory/MvLaurentSeries/Basic.lean
+index 6dcb640..34635ca 100644
+--- a/RogersRamanujan/RingTheory/MvLaurentSeries/Basic.lean
++++ b/RogersRamanujan/RingTheory/MvLaurentSeries/Basic.lean
+@@ -340,7 +340,7 @@ theorem coeff_one [Zero R] [One R] {m : SumOrder σ} : (1 : MvLaurentSeries σ R
+   all_goals rfl
+ 
+ theorem coeff_mul [NonUnitalNonAssocSemiring R] {f g : MvLaurentSeries σ R} {m : SumOrder σ} :
+-    (f * g).coeff m = ∑ ij ∈ Finset.addAntidiagonal f.isPWO_support g.isPWO_support m,
++    (f * g).coeff m = ∑ ij ∈ Finset.antidiagonal f.isPWO_support g.isPWO_support m,
+       f.coeff ij.fst * g.coeff ij.snd := rfl
+ 
+ /-- The add monoid homomorphism that extracts the coefficient of `m`. -/
+diff --git a/RogersRamanujan/RingTheory/MvLaurentSeries/OfPowerSeries.lean b/RogersRamanujan/RingTheory/MvLaurentSeries/OfPowerSeries.lean
+index 03baf26..db07317 100644
+--- a/RogersRamanujan/RingTheory/MvLaurentSeries/OfPowerSeries.lean
++++ b/RogersRamanujan/RingTheory/MvLaurentSeries/OfPowerSeries.lean
+@@ -84,6 +84,9 @@ theorem ofPowerSeries_one : ofPowerSeries (1 : MvPowerSeries σ R) = 1 := by
+   · simp [h0n]
+     grind
+ 
++private theorem mem_hahnSeriesSupport_iff {f : MvLaurentSeries σ R} {m : SumOrder σ} :
++    m ∈ HahnSeries.support (Γ := SumOrder σ) f ↔ coeff f m ≠ 0 := Iff.rfl
++
+ theorem ofPowerSeries_mul (f g : MvPowerSeries σ R) :
+     ofPowerSeries (f * g) = ofPowerSeries f * ofPowerSeries g := by
+   classical
+@@ -107,18 +110,18 @@ theorem ofPowerSeries_mul (f g : MvPowerSeries σ R) :
+         Equiv.prodCongr_apply, AddEquiv.coe_toEquiv_symm, Prod.map_apply, AddEquiv.symm_apply_apply,
+         Finset.mem_image, Finset.mem_antidiagonal, Prod.exists, Prod.mk.injEq]
+       refine ⟨i.intNat _, j.intNat _, ?_⟩
+-      simp_all [coeff_ofPowerSeries, ← MvPowerSeries.coeff_apply, ← map_add, ← intNat_add]
++      simp_all [mem_hahnSeriesSupport_iff, coeff_ofPowerSeries, ← MvPowerSeries.coeff_apply, ← map_add, ← intNat_add]
+     · simp +contextual [eq_comm (b := n), eq_comm (a := natInt _ _), SumOrder.of.surjective.forall,
+-        coeff_ofPowerSeries_natInt, ← MvPowerSeries.coeff_apply, ← or_iff_not_imp_left, or_imp]
++        coeff_ofPowerSeries_natInt, ← MvPowerSeries.coeff_apply, ← or_iff_not_imp_left, or_imp, mem_hahnSeriesSupport_iff]
+     · obtain ⟨i, j⟩ := i
+       cases i with | ih i =>
+       cases j with | ih j =>
+-      simp_all [coeff_ofPowerSeries, ← MvPowerSeries.coeff_apply]
++      simp_all [mem_hahnSeriesSupport_iff, coeff_ofPowerSeries, ← MvPowerSeries.coeff_apply]
+   · refine .symm <| Finset.sum_eq_zero fun i hi ↦ ?_
+     obtain ⟨i, j⟩ := i
+     cases i with | ih i =>
+     cases j with | ih j =>
+-    simp_all [coeff_ofPowerSeries, ← MvPowerSeries.coeff_apply, ← map_add, eq_comm (b := n),
++    simp_all [mem_hahnSeriesSupport_iff, coeff_ofPowerSeries, ← MvPowerSeries.coeff_apply, ← map_add, eq_comm (b := n),
+       add_nonneg]
+ 
+ variable (σ R) in
+diff --git a/RogersRamanujan/RingTheory/PowerSeries/Semiring.lean b/RogersRamanujan/RingTheory/PowerSeries/Semiring.lean
+index a74eb03..0f6cc5c 100644
+--- a/RogersRamanujan/RingTheory/PowerSeries/Semiring.lean
++++ b/RogersRamanujan/RingTheory/PowerSeries/Semiring.lean
+@@ -45,8 +45,9 @@ theorem trunc_trunc_of_le' {n m} (f : R⟦X⟧) (hnm : n ≤ m := by rfl) :
+   rw [coeff_trunc, coeff_trunc]
+   split_ifs with h
+   · rw [coeff_mul, coeff_mul, sum_congr rfl]
+-    intro _ hab
+-    have ha := lt_of_le_of_lt (antidiagonal.fst_le hab) h
++    intro ab hab
++    rw [mem_antidiagonal] at hab
++    have ha : ab.1 < n := by omega
+     rw [coeff_coe, coeff_trunc, if_pos ha]
+   · rfl
+ 
+@@ -56,8 +57,9 @@ theorem trunc_trunc_of_le' {n m} (f : R⟦X⟧) (hnm : n ≤ m := by rfl) :
+   rw [coeff_trunc, coeff_trunc]
+   split_ifs with h
+   · rw [coeff_mul, coeff_mul, sum_congr rfl]
+-    intro _ hab
+-    have ha := lt_of_le_of_lt (antidiagonal.snd_le hab) h
++    intro ab hab
++    rw [mem_antidiagonal] at hab
++    have ha : ab.2 < n := by omega
+     rw [coeff_coe, coeff_trunc, if_pos ha]
+   · rfl
+ 
+diff --git a/RogersRamanujan/Topology/Algebra/InfiniteSum/Nonarchimedean.lean b/RogersRamanujan/Topology/Algebra/InfiniteSum/Nonarchimedean.lean
+index 032a65e..ba6626b 100644
+--- a/RogersRamanujan/Topology/Algebra/InfiniteSum/Nonarchimedean.lean
++++ b/RogersRamanujan/Topology/Algebra/InfiniteSum/Nonarchimedean.lean
+@@ -116,7 +116,7 @@ theorem HasSum.mul_antidiagonal
+     [AddCommMonoid ι] [HasAntidiagonal ι]
+     {f g : ι → R} {x y : R} (hf : HasSum f x) (hg : HasSum g y) :
+     HasSum (fun k ↦ ∑ p ∈ antidiagonal k, f p.1 * g p.2) (x * y) :=
+-  .sigma (Finset.sigmaAntidiagonalEquivProd.hasSum_iff.mpr (hf.mul_of_nonarchimedean' hg)) fun _ ↦
++  .sigma (HasAntidiagonal.sigmaAntidiagonalEquivProd.hasSum_iff.mpr (hf.mul_of_nonarchimedean' hg)) fun _ ↦
+     Finset.hasSum _ _
+ 
+ variable {A R : Type*} [AddCommMonoid A] [HasAntidiagonal A]

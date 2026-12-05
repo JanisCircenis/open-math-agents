@@ -1,0 +1,3 @@
+.build/
+check.log
+__pycache__/
