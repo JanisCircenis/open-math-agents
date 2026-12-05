@@ -18,6 +18,23 @@ statement, which ranges over number fields, remains open in this work.
 | [H2RamifiedGoodReductionSign](lean/H2RamifiedGoodReductionSign.lean) | Evaluation of the finite Gauss factor and its match with the norm sign. The root-number interface takes the classical local epsilon-factor values as hypotheses. |
 | [H2ArithmeticQuadraticParity](lean/H2ArithmeticQuadraticParity.lean) | The conditional global parity calculation, with its remaining inputs stated separately. |
 
+## Clean rebuild verification
+
+The full source rebuild passed on Windows with Lean (version 4.33.1, x86_64-w64-windows-gnu, commit 819816b2e0a3bf405af45ae5c7af2491d8f5bee6, Release). It started from an
+empty bundle build directory and used the pinned Formal Conjectures and Mathlib
+environment. The checker compiled every bundle source and its vendored or
+fetched Lean dependencies. All five entry-point axiom audits passed.
+
+| Source group | Modules compiled |
+| --- | ---: |
+| H2 sources and aggregate check | 127 |
+| LeanPlayground | 1 |
+| RogersRamanujan | 73 |
+| TauCeti | 196 |
+| **Total** | **397** |
+
+The verified source commit is [55878a7](https://github.com/JanisCircenis/open-math-agents/tree/55878a73334ece5b33c75a437779486e60efc641).
+
 ## Remaining work
 
 - **General analytic input.** Produce a matching newform and the equality with the
